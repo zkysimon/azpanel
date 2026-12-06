@@ -48,6 +48,23 @@ test("login, navigation, MD3 theme, resource details, quota and mobile layout", 
     page.getByRole("heading", { name: "开发工作空间" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "接入账户" }).first().click();
+  const connectDialog = page.getByRole("dialog", { name: "接入 Azure 账户" });
+  await expect(
+    connectDialog.getByRole("link", { name: "Azure Cloud Shell" }),
+  ).toHaveAttribute("href", "https://shell.azure.com/");
+  const command = connectDialog.getByTestId("azure-service-principal-command");
+  await expect(command).toHaveText(
+    "az ad sp create-for-rbac --role contributor --years 99 --scopes /subscriptions/$(az account list --query [].id -o tsv)",
+  );
+  await expect(
+    connectDialog.getByText("输出 JSON 含客户端密钥", { exact: false }),
+  ).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await connectDialog.getByRole("button", { name: "复制命令" }).click();
+  await expect(page.getByText("命令已复制")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    await command.textContent(),
+  );
   await page.getByLabel("服务主体 JSON").fill("not json");
   await page.getByRole("button", { name: "保存账户" }).click();
   await expect(

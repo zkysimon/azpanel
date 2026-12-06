@@ -638,6 +638,9 @@ function OverviewPage({ navigate, revision }: PageProps) {
   );
 }
 
+const azureServicePrincipalCommand =
+  "az ad sp create-for-rbac --role contributor --years 99 --scopes /subscriptions/$(az account list --query [].id -o tsv)";
+
 function AccountsPage({ notify, revision }: PageProps) {
   const { data, error, loading, reload } = useLoad(
     () => api<Account[]>("/accounts"),
@@ -859,6 +862,62 @@ function AccountsPage({ notify, revision }: PageProps) {
               />
             ) : (
               <>
+                <Paper variant="outlined" sx={{ p: 2, minWidth: 0 }}>
+                  <Stack spacing={1}>
+                    <Typography variant="subtitle2">
+                      获取服务主体 JSON
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      在{" "}
+                      <a
+                        href="https://shell.azure.com/"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Azure Cloud Shell
+                      </a>{" "}
+                      选择 Bash，运行下方命令。
+                    </Typography>
+                    <Typography
+                      component="pre"
+                      variant="body2"
+                      data-testid="azure-service-principal-command"
+                      sx={{
+                        m: 0,
+                        p: 1.5,
+                        borderRadius: 1,
+                        bgcolor: "action.hover",
+                        fontFamily: "monospace",
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {azureServicePrincipalCommand}
+                    </Typography>
+                    <Button
+                      size="small"
+                      sx={{ alignSelf: "flex-start" }}
+                      startIcon={<Copy size={16} />}
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(
+                            azureServicePrincipalCommand,
+                          );
+                          notify("命令已复制");
+                        } catch {
+                          notify("无法自动复制，请手动选中命令复制");
+                        }
+                      }}
+                    >
+                      复制命令
+                    </Button>
+                    <Typography variant="body2" color="text.secondary">
+                      运行前请确认 Contributor
+                      权限和订阅范围；密钥有效期受租户策略限制。输出 JSON
+                      含客户端密钥，请只粘贴到下方，不要分享。
+                    </Typography>
+                  </Stack>
+                </Paper>
                 <TextField
                   label="服务主体 JSON"
                   multiline
