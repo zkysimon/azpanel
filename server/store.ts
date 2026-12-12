@@ -182,6 +182,13 @@ export class Store {
       throw new AppError(422, "至少需要保留一名管理员");
     this.db.exec("BEGIN IMMEDIATE");
     try {
+      const active = this.db
+        .prepare(
+          "SELECT 1 FROM tasks WHERE user_id=? AND status IN ('queued','running') LIMIT 1",
+        )
+        .get(id);
+      if (active)
+        throw new AppError(409, "该用户有排队中或执行中的任务，请等待完成后再删除");
       // Referencing rows are removed explicitly because the tables predate
       // ON DELETE CASCADE for accounts and audit.
       this.db
